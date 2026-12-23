@@ -54,6 +54,9 @@ change into the PEOT directory `cd PEOT`, then run
 
 ## Inference
 
+> **Warning:** training unsupervised action segmentation can be very tricky. The system architecture, randomness and PyTorch version may yield different initializations and therefore the results can vary if you train with the same hyperparameters in your own machine, we
+> therefore provide our trained checkpoints for reference. 
+
 First, download the checkpoints for each of the dataset
 
 | Breakfast | YTI | FSeval | desktop_assembly |
