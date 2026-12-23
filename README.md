@@ -34,7 +34,7 @@ data
 
 ## Training
 
-change into the PEOT directory `cd PEOT`, then
+change into the PEOT directory `cd PEOT`, then run
 
 `python train.py -s --rho 0.2 -r 0.04 -at 0.4 -ae 0.7 -lat 0.1 -ua -lc 1e-4 -d Breakfast` for **deter embeddings**.
 
@@ -59,6 +59,8 @@ First, download the checkpoints for each of the dataset
 | Breakfast | YTI | FSeval | desktop_assembly |
 |:---:|:---:|:---:|:---:|
 | [Checkpoint](https://drive.google.com/file/d/1eCFYpmUCaltJzCu2ec6-V3AhlaJ2zKCh/view) | [Checkpoint](https://drive.google.com/file/d/1_B_DiA3PBOZkDKxk99CwSGcnZ-ZJXvc6/view?usp=drive_link) | [Checkpoint](https://drive.google.com/file/d/13b_TTGSK7OUGUD75s_WlR2hdK4D5BMr5/view?usp=drive_link) | [Checkpoint](https://drive.google.com/file/d/1h-A3a9chCGYATghEzmyJ0Ze-QkgS8ST9/view?usp=drive_link) |
+
+and put them under the `checkpoints` directory, then run
 
 `python test.py -pr -s -d Breakfast` for MoF/F1/mIoU.
 
