@@ -53,9 +53,20 @@ change into the PEOT directory `cd PEOT`, then
 `python train.py -pr -ns 1 -s --rho 0.25 -r 0.01 -lat 0.16 -ua -lr 5e-3 -lc 1e-3 -d desktop_assembly` for **prob embeddings**.
 
 ## Inference
-`python test.py` for standard evaluation across all activities
 
-or `python test.py -v` for standard evaluation, plus plotting visualizations.
+First, download the checkpoints for each of the dataset
+
+| Breakfast | YTI | FSeval | desktop_assembly |
+|:---:|:---:|:---:|:---:|
+| [Checkpoint](https://drive.google.com/file/d/1eCFYpmUCaltJzCu2ec6-V3AhlaJ2zKCh/view) | [Checkpoint](https://drive.google.com/file/d/1_B_DiA3PBOZkDKxk99CwSGcnZ-ZJXvc6/view?usp=drive_link) | [Checkpoint](https://drive.google.com/file/d/13b_TTGSK7OUGUD75s_WlR2hdK4D5BMr5/view?usp=drive_link) | [Checkpoint](https://drive.google.com/file/d/1h-A3a9chCGYATghEzmyJ0Ze-QkgS8ST9/view?usp=drive_link) |
+
+`python test.py -pr -s -d Breakfast` for MoF/F1/mIoU.
+
+`python test.py -pr -s -d Breakfast -v` in addition to plot the visualizations.
+
+`python test.py -pr -s -co -d Breakfast` to save the covariance matrix of the learned per-frame Gaussian.
+
+change `Breakfast` to `YTI`, `FSeval` or `desktop_assembly` for other datasets.
 
 If you have any questions using this code, please open an issue. I'll respond ASAP.
 
