@@ -54,7 +54,7 @@ change into the PEOT directory `cd PEOT`, then run
 
 ## Inference
 
-> **Warning:** training unsupervised action segmentation can be very tricky. The system architecture, randomness and PyTorch version may yield different initializations and therefore the results can vary if you train with the same hyperparameters in your own machine, we
+> **Warning:** training unsupervised action segmentation can be very tricky. The system architecture, randomness and PyTorch version may yield different initializations and therefore the results can vary even if you train with the same hyperparameters in your own machine, we
 > therefore provide our trained checkpoints for reference. 
 
 First, download the checkpoints for each of the dataset
@@ -73,11 +73,15 @@ and put them under the `checkpoints` directory, then run
 
 change `Breakfast` to `YTI`, `FSeval` or `desktop_assembly` for other datasets.
 
+for example, on Breakfast dataset you should be able to achieve results like this:
+
+![PEOT](figures/Breakfast.png)
+
 If you have any questions using this code, please open an issue. I'll respond ASAP.
 
 ## Working with your own data
 
-The system takes feature matrix as input, rather than raw RGB videos, so you have to extract features first before running the system.
+The system takes feature matrix as input, rather than raw RGB videos, so you have to extract features first before running the code.
 
 ## Citing
 If you find this code useful in your research, please consider citing:
@@ -90,4 +94,3 @@ If you find this code useful in your research, please consider citing:
   year={2026},
   organization={Springer}
 }
-
