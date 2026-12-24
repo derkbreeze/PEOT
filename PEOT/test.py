@@ -73,20 +73,15 @@ parser.add_argument('--conv', '-cv', action='store_true', help='whether or not t
 parser.add_argument('--cov', '-co', action='store_true', help='whether or not to calculate the learned covariance of gaussian per-frame')
 args = parser.parse_args()
 
-#python test.py -pr -s -d Breakfast -v
-#python test.py -pr -s -d YTI -v
-#python test.py -pr -s -d FSeval -v
-#python test.py -pr -s -d desktop_assembly -v
 if args.dataset == 'Breakfast':
     activities = ['coffee', 'cereals', 'tea', 'milk', 'juice', 'sandwich', 'scrambledegg', 'friedegg', 'salat', 'pancake']
-    n_clusters = [7, 5, 7, 5, 8, 9, 12, 9, 8, 14]
+    n_clusters_list = [7, 5, 7, 5, 8, 9, 12, 9, 8, 14]
 
     #full model
     args.rho, args.radius_gw, args.alpha_eval, args.ub_actions = 0.2, 0.04, 0.7, True
-    #import ipdb;ipdb.set_trace()
 elif args.dataset == 'YTI':
     activities = ['changing_tire', 'coffee', 'cpr', 'jump_car', 'repot']
-    n_clusters, args.layers, args.exclude = [11, 10, 7, 12, 8], [3000, 32, 32], -1
+    n_clusters_list, args.layers, args.exclude = [11, 10, 7, 12, 8], [3000, 32, 32], -1
 
     #full model
     args.rho, args.radius_gw, args.ub_actions = 0.2, 0.02, True
@@ -94,17 +89,17 @@ elif args.dataset == 'FSeval':
     args.layers = [64, 128, 40]
 
     #full model 
-    activities, n_clusters = ['all'], [12,]
+    activities, n_clusters_list = ['all'], [12,]
     args.rho, args.radius_gw, args.ub_actions = 0.05, 0.02, True
 elif args.dataset == 'desktop_assembly':
-    activities, n_clusters, args.layers = ['all'], [23], [512, 128, 40]
+    activities, n_clusters_list, args.layers = ['all'], [23], [512, 128, 40]
 
     #full model
     args.rho, args.radius_gw = 0.25, 0.01
 
 tp_seg_agg, pr_seg_agg, gt_seg_agg = 0, 0, 0
 n_frames_list, MoF_list, F1_list, mIoU_list, video_metrics_total = [], [], [], [], []
-for args.activity, args.n_clusters in zip(activities, n_clusters):
+for args.activity, args.n_clusters in zip(activities, n_clusters_list):
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
     torch.cuda.manual_seed(args.seed)
@@ -112,17 +107,6 @@ for args.activity, args.n_clusters in zip(activities, n_clusters):
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-    if args.dataset == 'Breakfast':
-        exp_id = 'exp_20260225_192218' #load_epoch = 14
-    elif args.dataset == 'YTI':
-        exp_id = 'exp_20260227_095905' #load_epoch = 29
-        #load_dict = {'changing_tire':29, 'coffee':14, 'cpr':20, 'jump_car':29, 'repot':29}
-    elif args.dataset == 'FSeval':
-        exp_id = 'exp_20260227_122502' #load_epoch = 69
-    elif args.dataset == 'desktop_assembly':
-        exp_id = 'exp_20260304_170656'
-
-    #import ipdb;ipdb.set_trace()
     layers = [nn.Sequential(nn.Linear(sz, sz1), nn.ReLU()) for sz, sz1 in zip(args.layers[:-2], args.layers[1:-1])]
     layers += [nn.Linear(args.layers[-2], args.layers[-1])]
     mlp = nn.Sequential(*layers)
@@ -132,9 +116,8 @@ for args.activity, args.n_clusters in zip(activities, n_clusters):
     gcn_mean = nn.Linear(D, D).cuda()
     gcn_logstd = nn.Linear(D, D).cuda()
 
-    save_dir = '{}_/{}/{}'.format(args.dataset, exp_id, args.activity)
+    save_dir = '{}_/{}'.format(args.dataset, args.activity)
     checkpoints = torch.load('checkpoints/{}/{}.pth'.format(args.dataset, args.activity))
-    #checkpoints = torch.load(save_dir + '/epoch_{:02d}.pth'.format(load_epoch))
 
     mlp.load_state_dict(checkpoints['mlp'])
     gcn_mean.load_state_dict(checkpoints['gcn_mean'])
@@ -232,18 +215,16 @@ for args.activity, args.n_clusters in zip(activities, n_clusters):
     miou_activity, _ = miou.compute(exclude_cls=args.exclude, pred_to_gt=pred_to_gt)
 
     #metrics using Hungarian matching at video level  
-    mof_video_avg, n_correct, f1_video, miou_video = 0, 0, 0, 0
+    n_correct, f1_video, miou_video = 0, 0, 0
     n_frames = np.where(np.asarray(mof.gt_labels) != -1)[0].__len__()
     n_frames_list.append(n_frames)
     for ind in range(video_metrics.__len__()):
         n_correct += video_metrics[ind]['mof'] * video_metrics[ind]['n_frames']
-        mof_video_avg += video_metrics[ind]['mof']
         f1_video += video_metrics[ind]['f1']
         miou_video += video_metrics[ind]['miou']
 
     n_videos = video_metrics.__len__()
     mof_video = n_correct / n_frames
-    mof_video_avg /= n_videos
     f1_video /= n_videos
     miou_video /= n_videos
 
@@ -251,8 +232,8 @@ for args.activity, args.n_clusters in zip(activities, n_clusters):
     F1_list.append(f1_activity)
     mIoU_list.append(miou_activity)
 
-    print('{:<20} {:>8} frames activity MoF {:>6.3f} F1 {:>6.3f} mIoU {:>6.3f} video MoF {:>6.3f} MoF-avg {:>6.3f} F1 {:>6.3f} mIoU {:>6.3f}'.format(
-        args.activity, n_frames, mof_activity, f1_activity, miou_activity, mof_video, mof_video_avg, f1_video, miou_video))
+    print('{:<16} {:>8} frames activity MoF {:>4.3f} F1 {:>4.3f} mIoU {:>4.3f}    video MoF {:>4.3f} F1 {:>4.3f} mIoU {:>4.3f}'.format(
+        args.activity, n_frames, mof_activity, f1_activity, miou_activity, mof_video, f1_video, miou_video))
     
     if args.cov:
         pred_full = np.asarray(mof.pred_labels)
@@ -277,15 +258,12 @@ for args.activity, args.n_clusters in zip(activities, n_clusters):
             cov_norm_correct = torch.cat(cov_norm_agg)[correct_indices]
             cov_norm_incorrect = torch.cat(cov_norm_agg)[incorrect_indices]
 
-            print('correct norm mean {:.2f} std {:.2f}, incorrect norm mean {:.2f} std {:.2f}'.format(cov_norm_correct.mean(), cov_norm_correct.std(),
-                                                                                                    cov_norm_incorrect.mean(), cov_norm_incorrect.std()))
+            print('correct norm mean {:.2f} std {:.2f}, incorrect norm mean {:.2f} std {:.2f}'.format(cov_norm_correct.mean(), cov_norm_correct.std(),cov_norm_incorrect.mean(), cov_norm_incorrect.std()))
             print()
         torch.save({'correct':cov_norm_correct, 'incorrect':cov_norm_incorrect}, 'data/{}_boxplot.pth'.format(args.activity))
 
     #import ipdb;ipdb.set_trace()
     if args.visualize:
-
-        #test_dir = save_dir + '/test_{}'.format(load_epoch)
         test_dir = save_dir + '/test'
         os.makedirs(test_dir, exist_ok=True)
 
@@ -308,7 +286,7 @@ for args.activity, args.n_clusters in zip(activities, n_clusters):
         # import pickle
         # with open('colors.pkl', 'wb') as f:
         #     pickle.dump(colors, f)
-        
+
         for video_idx in range(len(test_cache)):
             if video_idx % 50 == 0:
                 print(f'Finished [{video_idx}/{len(test_cache)}] videos')
@@ -317,16 +295,12 @@ for args.activity, args.n_clusters in zip(activities, n_clusters):
             pred_, gt_ = pred.squeeze().cpu().numpy(), gt.squeeze().cpu().numpy()
             #pred_, gt_ = filter_exclusions(pred, gt, excl_cls=args.exclude) #retain bg (-1) class for YTI
 
-            # if fname[0] != 'P26_cam01_P26_salat':
-            #     continue
-            
             for i, label in enumerate(pred_):
                 if gt_[i] == -1:
                     pred_[i] = -1
                 else:
                     pred_[i] = pred_to_gt[label]
 
-            #import ipdb;ipdb.set_trace()
             n_frames = len(pred_)        
             fig, axes = plt.subplots(5, figsize=(16, 8))
 
@@ -378,34 +352,35 @@ for args.activity, args.n_clusters in zip(activities, n_clusters):
             dic = {'colors':colors, 'pred_':pred_, 'gt_':gt_, 'cov_norm':cov_norm}
             torch.save(dic, '{}.pth'.format(fname[0]))
     
-def calc_metrics(n_frames_list, n_clusters, MoF_list, F1_list, mIoU_list):
+
+def calc_metrics(n_frames_list, n_clusters_list, MoF_list, F1_list, mIoU_list):
     n_correct = np.sum(np.array(MoF_list) * np.array(n_frames_list))
     MoF =  n_correct / np.sum(n_frames_list)
 
     F1 = np.sum(F1_list) / len(F1_list)
     mIoU = np.sum(mIoU_list) / len(mIoU_list)
-    mIoU_ = np.sum(np.array(mIoU_list) * np.array(n_clusters)) / np.sum(n_clusters)
-    return MoF, F1, mIoU, mIoU_
+    #mIoU_ = np.sum(np.array(mIoU_list) * np.array(n_clusters_list)) / np.sum(n_clusters_list)
+    return MoF, F1, mIoU
 
-#import ipdb;ipdb.set_trace()
-MoF, F1, mIoU, mIoU_ = calc_metrics(n_frames_list, n_clusters, MoF_list, F1_list, mIoU_list) #macro F1-score
+#combine all activities for evaluation
+MoF, F1, mIoU = calc_metrics(n_frames_list, n_clusters_list, MoF_list, F1_list, mIoU_list) #macro F1-score
 precision, recall = tp_seg_agg / pr_seg_agg, tp_seg_agg / gt_seg_agg  #precision and recall over all videos
 F1_micro = (2 * precision * recall) / (precision + recall + 1e-7) #micro F1-score
 
-MoF_video_avg, n_correct, F1_video, mIoU_video = 0, 0, 0, 0
+#calculated via per-video Hungarian matching, this is not action segmentation but rather action boundary detection.
+MoF_avg_, n_correct, F1_, mIoU_ = 0, 0, 0, 0
 n_total_frames, n_total_videos = np.sum(n_frames_list), video_metrics_total.__len__()
 for ind in range(n_total_videos):
-    MoF_video_avg += video_metrics_total[ind]['mof']
+    MoF_avg_ += video_metrics_total[ind]['mof']
     n_correct += video_metrics_total[ind]['mof'] * video_metrics_total[ind]['n_frames']
-    F1_video += video_metrics_total[ind]['f1']
-    mIoU_video += video_metrics_total[ind]['miou']
+    F1_ += video_metrics_total[ind]['f1']
+    mIoU_ += video_metrics_total[ind]['miou']
 
-#calculated via per-video Hungarian matching, this is not action segmentation but rather action boundary detection.
-MoF_video_avg /= n_total_videos         #This is NOT the correct MoF, but TWFINCH(CVPR2021) used this.
-MoF_video = n_correct / n_total_frames  #This is the correct MoF. 
-F1_video /= n_total_videos              #Macro-F1
-mIoU_video /= n_total_videos           
+MoF_avg_ /= n_total_videos         #This is NOT the correct MoF, but TWFINCH(CVPR2021) used this unfortunately.
+MoF_ = n_correct / n_total_frames  #This is the correct MoF. 
+F1_ /= n_total_videos              #Macro-F1
+mIoU_ /= n_total_videos          
 
-print('{:<20} frames {:>8} activity MoF {:>6.3f} F1 {:>6.3f} mIoU {:>6.3f} video MoF {:>6.3f} MoF-avg {:>6.3f} F1 {:>6.3f} mIoU {:>6.3f}'.format(
-    args.dataset, n_total_frames, MoF, F1, mIoU, MoF_video, MoF_video_avg, F1_video, mIoU_video))
-print('F1-micro {:.3f} mIoU_ {:.3f}'.format(F1_micro, mIoU_)) #micro-F1 score in addition to what papers report macro-F1 score
+print('{:<16} {:>8} frames activity MoF {:>4.3f} F1 {:>4.3f} mIoU {:>4.3f}    video MoF {:>4.3f} F1 {:>4.3f} mIoU {:>4.3f}'.format(
+    args.dataset, n_total_frames, MoF, F1, mIoU, MoF_, F1_, mIoU_))
+print('F1-micro {:.3f} video MoF-avg {:.3f}'.format(F1_micro, MoF_avg_)) #micro-F1 score in addition to what papers report macro-F1 score
